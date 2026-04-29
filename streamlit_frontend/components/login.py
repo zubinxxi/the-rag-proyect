@@ -56,6 +56,6 @@ def render_login():
         # Footer / Tip section centered
         st.markdown("""
             <div style="margin-top: 2.5rem; text-align: center; font-size: 0.85rem; color: var(--text-muted); padding: 1.25rem; border: 1px dashed var(--border); border-radius: 16px; background: white;">
-                <code style="color: var(--primary); font-weight: 600;">Hola Mundo!!</code> 
+                <code style="color: var(--primary); font-weight: 600;">Bienvenidos al sistema AMP AI!!</code> 
             </div>
         """, unsafe_allow_html=True)
