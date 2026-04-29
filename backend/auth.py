@@ -10,7 +10,7 @@ from pydantic import BaseModel
 # Configuración
 SECRET_KEY = os.getenv("SECRET_KEY", "rag_pro_secret_key_super_secure_888")
 ALGORITHM = "HS256"
-ACCESS_TOKEN_EXPIRE_MINUTES = 60 * 24 # 1 día
+ACCESS_TOKEN_EXPIRE_MINUTES = 60 * 8 # 8 horas (Protocolo RAG PRO)
 
 pwd_context = CryptContext(schemes=["pbkdf2_sha256"], deprecated="auto")
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="auth/login")

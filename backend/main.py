@@ -39,6 +39,14 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+# --- Middleware de Seguridad (RAG PRO) ---
+@app.middleware("http")
+async def add_security_headers(request, call_next):
+    response = await call_next(request)
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["Content-Security-Policy"] = "default-src 'self'; frame-ancestors 'none'; object-src 'none';"
+    return response
+
 OLLAMA_URL = "http://localhost:11434/api/generate"
 MODEL_NAME = "gemma4"
 
@@ -189,15 +197,16 @@ async def upload_document(
     if not file.filename.endswith(".pdf"):
         raise HTTPException(status_code=400, detail="Solo se permiten archivos PDF")
     
-    file_path = os.path.join(UPLOAD_DIR, file.filename)
+    safe_filename = os.path.basename(file.filename)
+    file_path = os.path.join(UPLOAD_DIR, safe_filename)
     with open(file_path, "wb") as buffer:
         content = await file.read()
         buffer.write(content)
     
     try:
         # Los documentos se indexan bajo el contexto "GLOBAL_ADMIN" para ser compartidos
-        add_document_to_index(file.filename, content, "GLOBAL_ADMIN")
-        return {"message": f"Documento {file.filename} indexado con éxito"}
+        add_document_to_index(safe_filename, content, "GLOBAL_ADMIN")
+        return {"message": f"Documento {safe_filename} indexado con éxito"}
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Error al indexar: {str(e)}")
 
@@ -206,10 +215,11 @@ async def delete_document(
     filename: str,
     current_user: dict = Depends(check_admin_role)
 ):
-    file_path = os.path.join(UPLOAD_DIR, filename)
+    safe_filename = os.path.basename(filename)
+    file_path = os.path.join(UPLOAD_DIR, safe_filename)
     if os.path.exists(file_path):
         os.remove(file_path)
-        delete_document_from_index(filename, "GLOBAL_ADMIN")
+        delete_document_from_index(safe_filename, "GLOBAL_ADMIN")
         return {"message": "Documento eliminado"}
     raise HTTPException(status_code=404, detail="Archivo no encontrado")
 

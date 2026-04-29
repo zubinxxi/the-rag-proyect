@@ -1,7 +1,8 @@
 import requests
 import streamlit as st
+import os
 
-BASE_URL = "http://localhost:8000"
+BASE_URL = os.getenv("API_BASE_URL", "http://localhost:8000")
 
 def get_headers():
     if "user" in st.session_state and st.session_state.user:

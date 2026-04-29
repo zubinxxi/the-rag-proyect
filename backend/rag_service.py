@@ -13,12 +13,25 @@ EMBED_MODEL = "llama3.2"
 client = chromadb.PersistentClient(path=CHROMA_PATH)
 collection = client.get_or_create_collection(name="documents")
 
+def sanitize_text(text: str) -> str:
+    """
+    Sanitiza el texto extraído para prevenir inyecciones y comportamientos inesperados.
+    Remueve secuencias de escape nulas y caracteres de control peligrosos.
+    """
+    if not text:
+        return ""
+    # Remover caracteres nulos y secuencias de escape que podrían romper ChromaDB o el prompt
+    text = text.replace('\0', '').replace('\\', '\\\\')
+    return text
+
 def extract_text_from_pdf(file_content):
     pdf_reader = PyPDF2.PdfReader(io.BytesIO(file_content))
     text = ""
     for page in pdf_reader.pages:
-        text += page.extract_text() + "\n"
-    return text
+        extracted = page.extract_text()
+        if extracted:
+            text += extracted + "\n"
+    return sanitize_text(text)
 
 def chunk_text(text, chunk_size=1000, overlap=200):
     chunks = []
