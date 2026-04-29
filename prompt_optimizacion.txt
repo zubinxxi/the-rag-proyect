@@ -1,0 +1,23 @@
+hagame un plan sin hacer cambios en el código basado en:
+Objetivo: Optimizar el backend para garantizar una búsqueda exhaustiva en el corpus de documentos y una gestión de contexto conversacional impecable.
+
+Requerimientos Técnicos:
+
+Estrategia de Recuperación (Retrieval):
+
+Configura la búsqueda en ChromaDB para que no se limite a los "top k" resultados más cercanos de forma rígida. Propón una implementación de Maximal Marginal Relevance (MMR) o Ensemble Retrieval para asegurar que las respuestas consideren todas las referencias relevantes sin redundancia.
+
+Implementa una lógica de Parent Document Retrieval o Recursive Character Text Splitting para que, al encontrar un fragmento relevante, el modelo tenga acceso al contexto completo del párrafo o sección original.
+
+Gestión de Memoria y Contexto:
+
+Diseña una estructura de ConversationSummaryBufferMemory o similar. El sistema debe ser capaz de resumir interacciones pasadas para no saturar la ventana de contexto de Llama, pero manteniendo los puntos clave de la conversación actual.
+
+Asegura que el prompt enviado al modelo siga el esquema: [Contexto de Referencia] + [Historial de Conversación] + [Pregunta Actual].
+
+Refinamiento de Respuesta:
+
+Instruye al backend para que, si la información no se encuentra en la base de datos, el modelo lo indique claramente en lugar de alucinar.
+
+Optimiza el manejo de los embeddings (ej. all-MiniLM-L6-v2 o nomic-embed-text) para que la vectorización sea consistente con la semántica de las consultas.
+

@@ -27,16 +27,19 @@ def init_db(reset=False):
             id TEXT PRIMARY KEY,
             username TEXT UNIQUE,
             password_hash TEXT,
-            role TEXT
+            role TEXT,
+            full_name TEXT DEFAULT '',
+            email TEXT UNIQUE
         )
     ''')
     
-    # Tabla de Sesiones (Chat) - añadimos user_id
+    # Tabla de Sesiones (Chat) - añadimos user_id y context
     cursor.execute('''
         CREATE TABLE IF NOT EXISTS sessions (
             id TEXT PRIMARY KEY,
             user_id TEXT,
             title TEXT,
+            context TEXT DEFAULT '',
             created_at TIMESTAMP,
             FOREIGN KEY (user_id) REFERENCES users (id)
         )
@@ -60,15 +63,13 @@ def init_db(reset=False):
     cursor.execute('SELECT COUNT(*) FROM users')
     if cursor.fetchone()[0] == 0:
         initial_users = [
-            ("adonis", "12345", "admin"),
-            ("zubin", "12345", "admin"),
-            ("user_1", "12345", "user")
+            ("sysadmin", "admin123", "superadmin", "Administrador", "sysadmin@example.com")
         ]
-        for uname, pwd, role in initial_users:
+        for uname, pwd, role, fname, email in initial_users:
             uid = str(uuid.uuid4())
             u_hash = get_password_hash(pwd)
-            cursor.execute('INSERT INTO users (id, username, password_hash, role) VALUES (?, ?, ?, ?)',
-                           (uid, uname, u_hash, role))
+            cursor.execute('INSERT INTO users (id, username, password_hash, role, full_name, email) VALUES (?, ?, ?, ?, ?, ?)',
+                           (uid, uname, u_hash, role, fname, email))
         conn.commit()
         print("Usuarios iniciales creados.")
 
@@ -76,118 +77,162 @@ def init_db(reset=False):
 
 def get_user_by_username(username):
     conn = get_db_connection()
-    conn.row_factory = sqlite3.Row
-    cursor = conn.cursor()
-    cursor.execute('SELECT * FROM users WHERE username = ?', (username,))
-    user = cursor.fetchone()
-    conn.close()
-    return dict(user) if user else None
+    try:
+        conn.row_factory = sqlite3.Row
+        cursor = conn.cursor()
+        cursor.execute('SELECT * FROM users WHERE username = ?', (username,))
+        user = cursor.fetchone()
+        return dict(user) if user else None
+    finally:
+        conn.close()
 
 def create_session(session_id, user_id, title="Nuevo Chat"):
     conn = get_db_connection()
-    cursor = conn.cursor()
-    cursor.execute('INSERT INTO sessions (id, user_id, title, created_at) VALUES (?, ?, ?, ?)', 
-                   (session_id, user_id, title, datetime.now()))
-    conn.commit()
-    conn.close()
+    try:
+        cursor = conn.cursor()
+        cursor.execute('INSERT INTO sessions (id, user_id, title, created_at) VALUES (?, ?, ?, ?)', 
+                       (session_id, user_id, title, datetime.now()))
+        conn.commit()
+    finally:
+        conn.close()
 
 def get_sessions(user_id):
     conn = get_db_connection()
-    conn.row_factory = sqlite3.Row
-    cursor = conn.cursor()
-    cursor.execute('SELECT * FROM sessions WHERE user_id = ? ORDER BY created_at DESC', (user_id,))
-    rows = cursor.fetchall()
-    conn.close()
-    return [dict(row) for row in rows]
+    try:
+        conn.row_factory = sqlite3.Row
+        cursor = conn.cursor()
+        cursor.execute('SELECT * FROM sessions WHERE user_id = ? ORDER BY created_at DESC', (user_id,))
+        rows = cursor.fetchall()
+        return [dict(row) for row in rows]
+    finally:
+        conn.close()
 
 def add_message(session_id, role, content):
     conn = get_db_connection()
-    cursor = conn.cursor()
-    cursor.execute('INSERT INTO messages (session_id, role, content, timestamp) VALUES (?, ?, ?, ?)', 
-                   (session_id, role, content, datetime.now()))
-    conn.commit()
-    conn.close()
+    try:
+        cursor = conn.cursor()
+        cursor.execute('INSERT INTO messages (session_id, role, content, timestamp) VALUES (?, ?, ?, ?)', 
+                       (session_id, role, content, datetime.now()))
+        conn.commit()
+    finally:
+        conn.close()
 
 def get_messages(session_id):
     conn = get_db_connection()
-    conn.row_factory = sqlite3.Row
-    cursor = conn.cursor()
-    cursor.execute('SELECT * FROM messages WHERE session_id = ? ORDER BY timestamp ASC', (session_id,))
-    rows = cursor.fetchall()
-    conn.close()
-    return [dict(row) for row in rows]
+    try:
+        conn.row_factory = sqlite3.Row
+        cursor = conn.cursor()
+        cursor.execute('SELECT * FROM messages WHERE session_id = ? ORDER BY timestamp ASC', (session_id,))
+        rows = cursor.fetchall()
+        return [dict(row) for row in rows]
+    finally:
+        conn.close()
 
 def delete_session(session_id):
     conn = get_db_connection()
-    cursor = conn.cursor()
-    cursor.execute('DELETE FROM messages WHERE session_id = ?', (session_id,))
-    cursor.execute('DELETE FROM sessions WHERE id = ?', (session_id,))
-    conn.commit()
-    conn.close()
+    try:
+        cursor = conn.cursor()
+        cursor.execute('DELETE FROM messages WHERE session_id = ?', (session_id,))
+        cursor.execute('DELETE FROM sessions WHERE id = ?', (session_id,))
+        conn.commit()
+    finally:
+        conn.close()
 
 def update_session_title(session_id, title):
     conn = get_db_connection()
-    cursor = conn.cursor()
-    cursor.execute('UPDATE sessions SET title = ? WHERE id = ?', (title, session_id))
-    conn.commit()
-    conn.close()
+    try:
+        cursor = conn.cursor()
+        cursor.execute('UPDATE sessions SET title = ? WHERE id = ?', (title, session_id))
+        conn.commit()
+    finally:
+        conn.close()
+
+def get_session_by_id(session_id):
+    conn = get_db_connection()
+    try:
+        conn.row_factory = sqlite3.Row
+        cursor = conn.cursor()
+        cursor.execute('SELECT * FROM sessions WHERE id = ?', (session_id,))
+        row = cursor.fetchone()
+        return dict(row) if row else None
+    finally:
+        conn.close()
+
+def update_session_context(session_id, context):
+    conn = get_db_connection()
+    try:
+        cursor = conn.cursor()
+        cursor.execute('UPDATE sessions SET context = ? WHERE id = ?', (context, session_id))
+        conn.commit()
+    finally:
+        conn.close()
 
 # --- Gestión de Usuarios ---
 
 def get_all_users():
     conn = get_db_connection()
-    conn.row_factory = sqlite3.Row
-    cursor = conn.cursor()
-    cursor.execute('SELECT id, username, role FROM users')
-    rows = cursor.fetchall()
-    conn.close()
-    return [dict(row) for row in rows]
+    try:
+        conn.row_factory = sqlite3.Row
+        cursor = conn.cursor()
+        cursor.execute('SELECT id, username, role, full_name, email FROM users')
+        rows = cursor.fetchall()
+        return [dict(row) for row in rows]
+    finally:
+        conn.close()
 
-def create_user_manual(username, password, role):
+def create_user_manual(username, password, role, full_name='', email=''):
     conn = get_db_connection()
-    cursor = conn.cursor()
-    uid = str(uuid.uuid4())
-    pw_hash = get_password_hash(password)
-    cursor.execute('INSERT INTO users (id, username, password_hash, role) VALUES (?, ?, ?, ?)',
-                   (uid, username, pw_hash, role))
-    conn.commit()
-    conn.close()
-    return uid
-
-def update_user(user_id, username, password=None, role=None):
-    conn = get_db_connection()
-    cursor = conn.cursor()
-    
-    if password:
+    try:
+        cursor = conn.cursor()
+        uid = str(uuid.uuid4())
         pw_hash = get_password_hash(password)
-        cursor.execute('UPDATE users SET username = ?, password_hash = ?, role = ? WHERE id = ?',
-                       (username, pw_hash, role, user_id))
-    else:
-        cursor.execute('UPDATE users SET username = ?, role = ? WHERE id = ?',
-                       (username, role, user_id))
-    
-    conn.commit()
-    conn.close()
+        cursor.execute('INSERT INTO users (id, username, password_hash, role, full_name, email) VALUES (?, ?, ?, ?, ?, ?)',
+                       (uid, username, pw_hash, role, full_name, email))
+        conn.commit()
+        return uid
+    finally:
+        conn.close()
+
+def update_user(user_id, username, password=None, role=None, full_name='', email=''):
+    conn = get_db_connection()
+    try:
+        cursor = conn.cursor()
+        
+        if password:
+            pw_hash = get_password_hash(password)
+            cursor.execute('UPDATE users SET username = ?, password_hash = ?, role = ?, full_name = ?, email = ? WHERE id = ?',
+                           (username, pw_hash, role, full_name, email, user_id))
+        else:
+            cursor.execute('UPDATE users SET username = ?, role = ?, full_name = ?, email = ? WHERE id = ?',
+                           (username, role, full_name, email, user_id))
+        
+        conn.commit()
+    finally:
+        conn.close()
 
 def delete_user(user_id):
     conn = get_db_connection()
-    cursor = conn.cursor()
-    # Borrar primero sus mensajes y sesiones para mantener integridad
-    cursor.execute('SELECT id FROM sessions WHERE user_id = ?', (user_id,))
-    session_ids = [row[0] for row in cursor.fetchall()]
-    for s_id in session_ids:
-        cursor.execute('DELETE FROM messages WHERE session_id = ?', (s_id,))
-    cursor.execute('DELETE FROM sessions WHERE user_id = ?', (user_id,))
-    # Borrar usuario
-    cursor.execute('DELETE FROM users WHERE id = ?', (user_id,))
-    conn.commit()
-    conn.close()
+    try:
+        cursor = conn.cursor()
+        # Borrar primero sus mensajes y sesiones para mantener integridad
+        cursor.execute('SELECT id FROM sessions WHERE user_id = ?', (user_id,))
+        session_ids = [row[0] for row in cursor.fetchall()]
+        for s_id in session_ids:
+            cursor.execute('DELETE FROM messages WHERE session_id = ?', (s_id,))
+        cursor.execute('DELETE FROM sessions WHERE user_id = ?', (user_id,))
+        # Borrar usuario
+        cursor.execute('DELETE FROM users WHERE id = ?', (user_id,))
+        conn.commit()
+    finally:
+        conn.close()
 
 def get_user_by_id(user_id):
     conn = get_db_connection()
-    conn.row_factory = sqlite3.Row
-    cursor = conn.cursor()
-    cursor.execute('SELECT * FROM users WHERE id = ?', (user_id,))
-    user = cursor.fetchone()
-    conn.close()
-    return dict(user) if user else None
+    try:
+        conn.row_factory = sqlite3.Row
+        cursor = conn.cursor()
+        cursor.execute('SELECT * FROM users WHERE id = ?', (user_id,))
+        user = cursor.fetchone()
+        return dict(user) if user else None
+    finally:
+        conn.close()

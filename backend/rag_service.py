@@ -76,7 +76,12 @@ def query_relevant_context(question, user_id, n_results=5):
     if not results['documents'] or len(results['documents'][0]) == 0:
         return "No se encontró contexto relevante para este usuario."
         
-    context = "\n---\n".join(results['documents'][0])
+    context_parts = []
+    for doc, meta in zip(results['documents'][0], results['metadatas'][0]):
+        source = meta.get("source", "Desconocido")
+        context_parts.append(f"[Fuente: {source}]\n{doc}")
+        
+    context = "\n---\n".join(context_parts)
     return context
 
 def delete_document_from_index(file_name, user_id):
