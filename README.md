@@ -4,7 +4,7 @@ Este es un sistema de chat basado en RAG (Retrieval-Augmented Generation) que pe
 
 ## Características
 - **IA 100% Local**: Utiliza **Ollama** con soporte para múltiples modelos.
-- **Modelos Soportados**: Optimizado para `llama3.2` y `deepseek-r1:14b`.
+- **Modelos Soportados**: Optimizado para `llama3.2` y `gemma4`.
 - **Base de Datos Vectorial**: ChromaDB para búsqueda semántica eficiente.
 - **Autenticación**: Sistema de Login con roles (User, Admin, SuperAdmin).
 - **Interfaz Moderna**: Dashboard interactivo diseñado con **Streamlit**.
@@ -13,7 +13,7 @@ Este es un sistema de chat basado en RAG (Retrieval-Augmented Generation) que pe
 1. [Ollama](https://ollama.com/) instalado y ejecutándose.
 2. Modelos descargados:
    - `ollama pull llama3.2`
-   - `ollama pull deepseek-r1:14b`
+   - `ollama pull gemma4`
 3. Python 3.10 o superior.
 
 ## Configuración e Instalación
